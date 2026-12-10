@@ -8,42 +8,39 @@
 
 ## ¿En qué consiste el proyecto?
 
-El repositorio comenzó como una guía sencilla sobre el cuidado de diferentes plantas: riego, luz solar y cuidados necesarios para mantenerlas saludables. Para el Proyecto Integrador de Taller de Base de Datos, el tema se amplió a un sistema de base de datos relacional (MySQL 8) que organiza especies, plantas, historial de cuidados e inventario de insumos (fertilizantes, sustratos, macetas), con control de acceso, transacciones, rutinas almacenadas y un cliente Java/JDBC.
+El repositorio comenzó como una guía sencilla sobre el cuidado de diferentes plantas: riego, luz solar y cuidados necesarios para mantenerlas saludables. Para el Proyecto Integrador de Taller de Base de Datos, el tema se amplía a un sistema académico para organizar plantas, especies y su historial de cuidados.
 
 ## Alcance de la base de datos
 
-- Catálogo de **especies** con luz recomendada, frecuencia de riego y humedad.
-- Registro de **plantas** por ubicación y estado.
-- Historial de **cuidados** (riego, fertilización, poda, trasplante, limpieza, revisión).
-- **Inventario de insumos** y su consumo por cuidado (recurso compartido para probar concurrencia).
-- **Bitácora de auditoría** alimentada por triggers.
-- Roles de acceso, transacciones, función, procedimientos y triggers.
-- Cliente Java/JDBC que consulta una vista e invoca un procedimiento almacenado.
+- Catálogo de especies con luz recomendada y frecuencia de riego.
+- Registro de plantas por ubicación y estado.
+- Historial de riego, fertilización, poda y otras actividades.
+- Consultas y reportes de cuidados y especies.
+- Roles de acceso, transacciones y objetos SQL.
+- Cliente Java/JDBC como propuesta de conectividad.
 
-## Estructura del repositorio
+## Archivos del proyecto
 
-| Ruta | Contenido |
-|---|---|
-| `sql/01_DDL_Esquema_y_Alter.sql` | Unidad 1: esquema (7 tablas), constraints, ALTER TABLE e índices |
-| `sql/02_DML_Datos_y_Consultas.sql` | Unidad 2: datos, UPDATE/DELETE, consultas, JOINs, subconsultas, UNION y vistas |
-| `sql/03_Seguridad_Roles_Usuarios.sql` | Unidad 3: roles, usuarios, GRANT/REVOKE y pruebas de acceso |
-| `sql/04_Pruebas_Concurrencia.sql` | Unidad 4: guion de dos sesiones (aislamiento, bloqueos, COMMIT/ROLLBACK/SAVEPOINT) |
-| `sql/05_SQL_Procedural.sql` | Unidad 5: funciones, procedimientos y triggers |
-| `06_Aplicacion_Huesped/` | Unidad 6: cliente Java/JDBC y cuadro comparativo ODBC/ADO.NET/JDBC |
-| `docs/DIAGRAMA_ER.md` | Diagrama entidad-relación |
-| `docs/` | PDF de los avances (U6A5 y U6A6) |
-| `docs/evidencias/` | Capturas de ejecución (se agregan conforme se realizan las pruebas) |
+- `docs/DIAGRAMA_ER.md`: diagrama entidad-relación preliminar.
+- `docs/U6A5_Avance_1.pdf`: avance previo.
+- `docs/U6A6_Avance_2.pdf`: avance actualizado de esta entrega.
+- `sql/01_DDL_Esquema_y_Alter.sql`: esquema, restricciones e índices.
+- `sql/02_DML_Datos_y_Consultas.sql`: datos de muestra, consultas y vistas.
+- `sql/03_Seguridad_Roles_Usuarios.sql`: roles y privilegios.
+- `sql/04_Pruebas_Concurrencia.sql`: guion para probar dos sesiones.
+- `sql/05_SQL_Procedural.sql`: función, procedimiento y trigger.
+- `06_Aplicacion_Huesped/`: cliente Java/JDBC y comparativa ODBC/ADO.NET/JDBC.
 
 ## Cómo revisar o probar
 
-Requiere **MySQL 8.0.16 o posterior**. Ejecuta los scripts en este orden: `01`, `02`, `03` y `05` (como administrador). El `04` se prueba manualmente en dos ventanas SQL. Para el cliente Java consulta `06_Aplicacion_Huesped/README.md`. No se incluyen credenciales reales en el repositorio: las contraseñas de `03_Seguridad_Roles_Usuarios.sql` son marcadores que debes cambiar localmente.
+Los scripts se deben ejecutar en MySQL 8.0.16 o posterior, en el orden 01, 02, 03 y 05. Las pruebas de concurrencia del archivo 04 se realizan manualmente en dos sesiones distintas. Consulta `06_Aplicacion_Huesped/README.md` para configurar Java/JDBC. No se requieren credenciales en el repositorio.
 
-## Estado del avance
+## Estado del proyecto
 
-- Scripts 01 a 05 y cliente Java: redactados y completos respecto a los requerimientos de las seis unidades.
-- Una versión previa de los scripts 01, 02, 03 y 05 se ejecutó en MariaDB 13.0.2.
-- **Pendiente:** ejecutar la versión actual en MySQL 8, realizar las pruebas de concurrencia y de acceso denegado, compilar el cliente JDBC y guardar las capturas en `docs/evidencias/`.
+El reporte está en `docs/Reporte_Final.pdf` y las capturas en `docs/evidencias/` (instalación de MySQL 8, esquema, datos, vistas, roles, REVOKE, acceso denegado, transacción, rutinas y proyecto Java).
+
+Aún sin evidencia: prueba de dos sesiones, resultados de las rutinas y salida del cliente Java.
 
 ## Seguridad
 
-No publiques contraseñas, archivos `.env`, datos privados ni capturas que muestren credenciales. Las credenciales de Java se configuran con variables de entorno locales.
+No publiques contraseñas, archivos `.env`, datos privados ni capturas que muestren credenciales. Configura las credenciales de Java mediante variables de entorno locales.

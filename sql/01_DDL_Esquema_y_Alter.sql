@@ -1,16 +1,8 @@
--- =====================================================================
--- Unidad 1: DDL (Lenguaje de Definición de Datos)
--- Proyecto: Sistema de apoyo al cuidado de plantas (cuidado_plantas)
--- SGBD: MySQL 8.0.16+ (los CHECK solo se aplican desde 8.0.16)
--- Ejecutar UNA vez. Para repetir la prueba: DROP DATABASE cuidado_plantas;
--- =====================================================================
+-- Unidad 1: DDL. Ejecutar una vez en MySQL 8.0.16+.
 CREATE DATABASE IF NOT EXISTS cuidado_plantas
   CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE cuidado_plantas;
 
--- ---------------------------------------------------------------------
--- 1.2 Creación del esquema (7 tablas) con constraints (1.2.b)
--- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS especies (
   id_especie INT AUTO_INCREMENT PRIMARY KEY,
   nombre_comun VARCHAR(100) NOT NULL,
@@ -69,31 +61,6 @@ CREATE TABLE IF NOT EXISTS registro_cuidado (
     REFERENCES usuarios(id_usuario) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
--- Inventario de insumos (fertilizantes, sustratos, macetas...). Es el recurso
--- compartido que permite probar concurrencia, stock y bloqueos (Unidades 3, 4 y 5).
-CREATE TABLE IF NOT EXISTS insumos (
-  id_insumo INT AUTO_INCREMENT PRIMARY KEY,
-  clave_sku VARCHAR(20) NOT NULL UNIQUE,
-  nombre VARCHAR(100) NOT NULL,
-  precio_unitario DECIMAL(8,2) NOT NULL,
-  stock_actual INT NOT NULL DEFAULT 0,
-  CONSTRAINT chk_insumo_precio CHECK (precio_unitario > 0),
-  CONSTRAINT chk_insumo_stock CHECK (stock_actual >= 0)
-) ENGINE=InnoDB;
-
--- Insumos consumidos en cada registro de cuidado (detalle).
-CREATE TABLE IF NOT EXISTS uso_insumo (
-  id_uso INT AUTO_INCREMENT PRIMARY KEY,
-  id_registro INT NOT NULL,
-  id_insumo INT NOT NULL,
-  cantidad INT NOT NULL,
-  CONSTRAINT chk_uso_cantidad CHECK (cantidad > 0),
-  CONSTRAINT fk_uso_registro FOREIGN KEY (id_registro)
-    REFERENCES registro_cuidado(id_registro) ON DELETE RESTRICT ON UPDATE CASCADE,
-  CONSTRAINT fk_uso_insumo FOREIGN KEY (id_insumo)
-    REFERENCES insumos(id_insumo) ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB;
-
 CREATE TABLE IF NOT EXISTS bitacora_auditoria (
   id_evento BIGINT AUTO_INCREMENT PRIMARY KEY,
   tabla_afectada VARCHAR(64) NOT NULL,
@@ -103,18 +70,7 @@ CREATE TABLE IF NOT EXISTS bitacora_auditoria (
   fecha_evento TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
--- ---------------------------------------------------------------------
--- 1.2.a Modificación posterior del esquema (ALTER TABLE)
--- ---------------------------------------------------------------------
--- (1) Agregar una columna nueva
+-- Cambios posteriores del esquema solicitados como ALTER.
 ALTER TABLE plantas ADD COLUMN notas_generales VARCHAR(300) NULL;
--- (2) Modificar la precisión de un campo decimal (8,2 -> 10,2)
-ALTER TABLE insumos MODIFY COLUMN precio_unitario DECIMAL(10,2) NOT NULL;
--- (3) Agregar índices compuestos
-ALTER TABLE registro_cuidado ADD INDEX idx_cuidado_planta_fecha (id_planta, fecha_cuidado);
-ALTER TABLE plantas ADD INDEX idx_plantas_especie_estado (id_especie, estado);
-
--- Verificación sugerida (para captura de pantalla):
--- SHOW TABLES;
--- DESCRIBE insumos;
--- SHOW INDEX FROM registro_cuidado;
+CREATE INDEX idx_cuidado_planta_fecha ON registro_cuidado(id_planta, fecha_cuidado);
+CREATE INDEX idx_plantas_especie_estado ON plantas(id_especie, estado);

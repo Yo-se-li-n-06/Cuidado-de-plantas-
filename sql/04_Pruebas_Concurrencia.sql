@@ -1,116 +1,36 @@
--- =====================================================================
--- Unidad 4: Concurrencia y transacciones
--- Pruebas MANUALES en dos ventanas SQL (Sesión A y Sesión B) conectadas a
--- cuidado_plantas con root o admin_local. No ejecutes todo en una sola sesión.
--- Todas las líneas están comentadas: copia y ejecuta paso a paso en el orden indicado.
--- Ejecutar DESPUÉS de los scripts 01, 02 y 05 (la prueba 5 usa sp_usar_insumo).
--- Por cada prueba anota en el reporte: nivel de aislamiento, hora, orden de pasos,
--- qué sesión esperó y el resultado, y toma captura de AMBAS ventanas.
--- =====================================================================
+-- Unidad 4: pruebas manuales en dos ventanas SQL (Sesión A y Sesión B).
+-- Usa una planta existente, por ejemplo id_planta=1. No ejecutes todo en una sola sesión.
 
--- ---------------------------------------------------------------------
--- 4.1 / 4.2 CONCEPTOS Y ACID aplicados a este proyecto (para el reporte)
---  Atomicidad:   sp_usar_insumo descuenta stock e inserta en uso_insumo en una sola
---                transacción: o se hacen las dos cosas o ninguna (ROLLBACK).
---  Consistencia: los CHECK (stock_actual >= 0, cantidad > 0), las FK y el trigger que
---                impide cuidar plantas dadas de baja evitan estados inválidos.
---  Aislamiento:  SELECT ... FOR UPDATE bloquea la fila del insumo para que dos
---                cuidadores no consuman a la vez la última unidad.
---  Durabilidad:  tras COMMIT, InnoDB conserva el cambio (redo log) aunque el servidor falle.
--- ---------------------------------------------------------------------
-
--- =====================================================================
--- PRUEBA 1 (4.4): READ COMMITTED  -> lectura NO repetible
--- =====================================================================
--- SESIÓN A:
--- SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED;
--- START TRANSACTION;
--- SELECT id_insumo, stock_actual FROM cuidado_plantas.insumos WHERE id_insumo=3;   -- anota el valor (30)
--- SESIÓN B:
--- START TRANSACTION;
--- UPDATE cuidado_plantas.insumos SET stock_actual = stock_actual - 1 WHERE id_insumo=3;
--- COMMIT;
--- SESIÓN A: repite el mismo SELECT -> ve el valor NUEVO (29): lectura no repetible.
--- COMMIT;
--- Restablecer (cualquier sesión): UPDATE cuidado_plantas.insumos SET stock_actual = 30 WHERE id_insumo=3;
-
--- =====================================================================
--- PRUEBA 2 (4.4): REPEATABLE READ (predeterminado de InnoDB) -> lectura repetible
--- =====================================================================
--- SESIÓN A:
+-- PRUEBA 1: bloqueo pesimista de la misma planta.
+-- SESIÓN A: ejecuta y deja la transacción abierta.
 -- SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ;
 -- START TRANSACTION;
--- SELECT id_insumo, stock_actual FROM cuidado_plantas.insumos WHERE id_insumo=3;   -- (30)
--- SESIÓN B:
--- START TRANSACTION;
--- UPDATE cuidado_plantas.insumos SET stock_actual = stock_actual - 1 WHERE id_insumo=3;
--- COMMIT;
--- SESIÓN A: repite el SELECT -> sigue viendo 30 (misma instantánea). Luego:
--- COMMIT;
--- SELECT stock_actual FROM cuidado_plantas.insumos WHERE id_insumo=3;   -- ahora sí ve 29
--- Restablecer: UPDATE cuidado_plantas.insumos SET stock_actual = 30 WHERE id_insumo=3;
+-- SELECT id_planta,nombre FROM cuidado_plantas.plantas WHERE id_planta=1 FOR UPDATE;
+-- Mantén esta sesión abierta mientras pruebas la Sesión B.
 
--- =====================================================================
--- PRUEBA 3 (4.3): READ UNCOMMITTED -> lectura sucia (grado de consistencia más bajo)
--- =====================================================================
--- SESIÓN A:
--- SET SESSION TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
+-- SESIÓN B: esta consulta debe esperar mientras A retenga el bloqueo.
+-- SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ;
 -- START TRANSACTION;
--- SESIÓN B:
+-- SELECT id_planta,nombre FROM cuidado_plantas.plantas WHERE id_planta=1 FOR UPDATE;
+-- Regresa a A y ejecuta COMMIT; luego B debe continuar. Finaliza B con ROLLBACK.
+
+-- PRUEBA 2: aislamiento y lecturas repetibles.
+-- Sesión A:
+-- SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ;
 -- START TRANSACTION;
--- UPDATE cuidado_plantas.insumos SET stock_actual = 5 WHERE id_insumo=3;   -- SIN commit
--- SESIÓN A:
--- SELECT stock_actual FROM cuidado_plantas.insumos WHERE id_insumo=3;      -- ve 5 (dato sucio)
--- SESIÓN B:
+-- SELECT estado FROM cuidado_plantas.plantas WHERE id_planta=1;
+-- Sesión B, en otra ventana:
+-- UPDATE cuidado_plantas.plantas SET estado='RECUPERACION' WHERE id_planta=1;
+-- COMMIT;
+-- Repite el SELECT en A antes de cerrar transacción: REPEATABLE READ conserva la lectura de la transacción.
+-- En A ejecuta COMMIT. Una nueva consulta verá el cambio. Restablece el estado original si fue modificado.
+
+-- PRUEBA 3: control explícito y reversión.
+-- START TRANSACTION;
+-- UPDATE cuidado_plantas.plantas SET ubicacion='Ubicación temporal' WHERE id_planta=1;
+-- SELECT ubicacion FROM cuidado_plantas.plantas WHERE id_planta=1;
 -- ROLLBACK;
--- SESIÓN A: repite el SELECT -> vuelve a 30. Lo leído antes nunca existió realmente.
--- COMMIT;
+-- Verifica que la ubicación volvió a su valor anterior.
 
--- =====================================================================
--- PRUEBA 4 (4.4): SERIALIZABLE -> la lectura bloquea a quien quiera modificar
--- =====================================================================
--- SESIÓN A:
--- SET SESSION TRANSACTION ISOLATION LEVEL SERIALIZABLE;
--- START TRANSACTION;
--- SELECT stock_actual FROM cuidado_plantas.insumos WHERE id_insumo=3;
--- SESIÓN B:
--- START TRANSACTION;
--- UPDATE cuidado_plantas.insumos SET stock_actual = stock_actual - 1 WHERE id_insumo=3;
---   -> B se QUEDA ESPERANDO (o falla con error 1205 "Lock wait timeout" a los ~50 s).
--- SESIÓN A: COMMIT;   -> B continúa.
--- SESIÓN B: ROLLBACK; (para no alterar el dato)
-
--- =====================================================================
--- PRUEBA 5 (4.1 / 4.5): bloqueo pesimista; dos cuidadores y la ÚLTIMA unidad
--- Insumo 15 (Jabón potásico) tiene stock = 1.
--- =====================================================================
--- SESIÓN A:
--- START TRANSACTION;
--- SELECT stock_actual FROM cuidado_plantas.insumos WHERE id_insumo=15 FOR UPDATE;   -- 1
--- SESIÓN B (mientras A no termina):
--- CALL cuidado_plantas.sp_usar_insumo(30, 15, 1, @msg_b);   -- B queda esperando el bloqueo
--- SESIÓN A:
--- UPDATE cuidado_plantas.insumos SET stock_actual = stock_actual - 1 WHERE id_insumo=15;
--- INSERT INTO cuidado_plantas.uso_insumo (id_registro,id_insumo,cantidad) VALUES (30,15,1);
--- COMMIT;   -- A se queda con la última unidad
--- SESIÓN B: la llamada termina; ejecuta SELECT @msg_b;
---   -> "RECHAZADO: stock insuficiente (disponible: 0)."  (B vio el stock ya actualizado)
--- Restablecer: UPDATE cuidado_plantas.insumos SET stock_actual = 1 WHERE id_insumo=15;
---              DELETE FROM cuidado_plantas.uso_insumo WHERE id_registro=30 AND id_insumo=15;
-
--- =====================================================================
--- PRUEBA 6 (4.5): COMMIT, ROLLBACK y SAVEPOINT en una sola sesión
--- =====================================================================
--- START TRANSACTION;
--- INSERT INTO cuidado_plantas.registro_cuidado (id_planta,id_tipo_cuidado,id_usuario,cantidad,unidad,nota)
---   VALUES (1,2,2,0.05,'kg','Prueba SAVEPOINT');
--- SAVEPOINT despues_registro;
--- -- Se intenta consumir más stock del disponible: viola chk_insumo_stock (error 3819)
--- UPDATE cuidado_plantas.insumos SET stock_actual = stock_actual - 999 WHERE id_insumo=1;
--- ROLLBACK TO SAVEPOINT despues_registro;   -- deshace solo lo posterior al savepoint
--- SELECT COUNT(*) FROM cuidado_plantas.registro_cuidado WHERE nota='Prueba SAVEPOINT';   -- 1 (sigue pendiente)
--- ROLLBACK;                                  -- descarta TODO (también el INSERT)
--- SELECT COUNT(*) FROM cuidado_plantas.registro_cuidado WHERE nota='Prueba SAVEPOINT';   -- 0
--- (Variante con COMMIT: repite los pasos y termina con COMMIT; el registro queda guardado.)
-
--- Captura sugerida: ambas ventanas lado a lado con los resultados de cada prueba.
+-- Registra en el reporte: isolation level, hora, orden de pasos, qué sesión esperó y resultado.
+-- Toma capturas reales de ambas sesiones; oculta cualquier credencial antes de subirlas.

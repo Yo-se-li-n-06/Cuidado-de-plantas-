@@ -1,4 +1,4 @@
-# Diagrama entidad-relación
+# Diagrama entidad-relación preliminar
 
 ```mermaid
 erDiagram
@@ -6,17 +6,14 @@ erDiagram
     PLANTAS ||--o{ REGISTRO_CUIDADO : recibe
     TIPOS_CUIDADO ||--o{ REGISTRO_CUIDADO : categoriza
     USUARIOS ||--o{ REGISTRO_CUIDADO : registra
-    REGISTRO_CUIDADO ||--o{ USO_INSUMO : consume
-    INSUMOS ||--o{ USO_INSUMO : se_usa_en
 
     ESPECIES {
         int id_especie PK
         varchar nombre_comun
         varchar nombre_cientifico UK
-        tinyint horas_luz_diarias
-        smallint intervalo_riego_dias
-        tinyint humedad_recomendada
-        varchar observaciones
+        int horas_luz_diarias
+        int intervalo_riego_dias
+        int humedad_recomendada
     }
     PLANTAS {
         int id_planta PK
@@ -25,7 +22,6 @@ erDiagram
         varchar ubicacion
         date fecha_adquisicion
         enum estado
-        timestamp fecha_registro
         varchar notas_generales
     }
     USUARIOS {
@@ -34,7 +30,6 @@ erDiagram
         varchar nombre_completo
         enum perfil
         boolean activo
-        timestamp fecha_alta
     }
     TIPOS_CUIDADO {
         int id_tipo_cuidado PK
@@ -51,29 +46,6 @@ erDiagram
         varchar unidad
         varchar nota
     }
-    INSUMOS {
-        int id_insumo PK
-        varchar clave_sku UK
-        varchar nombre
-        decimal precio_unitario
-        int stock_actual
-    }
-    USO_INSUMO {
-        int id_uso PK
-        int id_registro FK
-        int id_insumo FK
-        int cantidad
-    }
-    BITACORA_AUDITORIA {
-        bigint id_evento PK
-        varchar tabla_afectada
-        varchar accion
-        varchar descripcion
-        varchar usuario_bd
-        timestamp fecha_evento
-    }
 ```
 
-`BITACORA_AUDITORIA` no tiene llaves foráneas: la llenan los triggers de las tablas `registro_cuidado` e `insumos`.
-
-Este diagrama corresponde al script `sql/01_DDL_Esquema_y_Alter.sql`; si cambias el esquema, actualiza también este archivo.
+El diagrama describe el diseño inicial. Debe cotejarse con el script DDL después de ejecutarlo y corregirlo si se modifica el esquema.
